@@ -1,0 +1,37 @@
+# render.yaml — Deploy ke Render.com sebagai Background Worker (gratis)
+# Commit file ini ke root repository GitHub kamu.
+
+services:
+  - type: worker                    # Background Worker, bukan Web Service
+    name: struk-bot
+    runtime: python
+    region: singapore               # Paling dekat Indonesia
+    plan: free
+
+    # Install Tesseract + bahasa Indonesia sebelum pip install
+    buildCommand: |
+      apt-get update -y
+      apt-get install -y tesseract-ocr tesseract-ocr-ind libgl1-mesa-glx
+      pip install --upgrade pip
+      pip install -r requirements.txt
+
+    startCommand: python bot.py
+
+    envVars:
+      - key: BOT_TOKEN
+        sync: false                 # ← Isi manual di Render Dashboard > Environment
+
+      - key: DATABASE_URL
+        fromDatabase:
+          name: struk-bot-db        # Nama database di bawah
+          property: connectionString
+
+      - key: PYTHONUNBUFFERED
+        value: "1"                  # Supaya log muncul real-time
+
+databases:
+  - name: struk-bot-db
+    databaseName: strukbot
+    user: botuser
+    plan: free                      # PostgreSQL gratis Render (90 hari, lalu perlu upgrade)
+    region: singapore
